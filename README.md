@@ -95,41 +95,58 @@ Every triage assessment strictly returns the standardized JSON schema:
 
 ---
 
-## 5. Demo Test Cases
+## 5. Demo Instructions & Test Cases
 
-### Demo Case 1: "fever" (Mild / Low Urgency)
-**Input:**
-```
-"fever"
-```
-**Output:**
+Follow these quick steps to evaluate the assistant in a live demo:
+
+1. Launch the server (`python app.py`) and open **[http://localhost:8000](http://localhost:8000)** in your browser.
+2. Test the two benchmark clinical cases:
+
+### Test Case 1: "fever" (Mild / General Clinic Routing)
+- **Input:** Enter `"fever"` into the symptom input box and click **Quick Triage**.
+- **Expected Result:**
+  - **Urgency:** `LOW`
+  - **Department:** `General`
+  - **Reason:** `Rule 3: Mild fever without red flags indicates non-emergency viral presentation`
+  - **Confidence:** `HIGH`
+  - **Action:** `General routing`
+- **Output:**
 ```json
 {
   "urgency": "LOW",
   "department": "General",
-  "reason": "Mild fever without red flags indicates non-emergency viral presentation (Rule 3)",
+  "reason": "Rule 3: Mild fever without red flags indicates non-emergency viral presentation",
   "patient_reported": "fever",
-  "follow_up_findings": "duration unknown",
+  "follow_up_findings": "No follow-up answers provided",
   "unknown": "duration unknown, age unknown, history unknown, severity unknown, vitals unknown",
-  "action": "Route to General Clinic"
+  "action": "General routing",
+  "confidence": "HIGH"
 }
 ```
 
-### Demo Case 2: "chest pain and sweating" (Cardiac Red Flag / High Urgency)
-**Input:**
-```
-"I have chest pain and sweating"
-```
-**Output:**
+### Test Case 2: "chest pain and sweating" (Cardiac Red Flag / Immediate Emergency Escalation)
+- **Input:** Enter `"I have chest pain and sweating"` and click **Begin Intake & Ask Follow-Ups**.
+- **Follow-up Interaction:** Answer the generated clinical inquiries (e.g. Duration: `30 minutes`, Radiation: `Left arm`) and click **Complete Triage Assessment**.
+- **Expected Result:**
+  - **Urgency:** `HIGH`
+  - **Department:** `Emergency`
+  - **Reason:** `Rule 1: Chest pain + sweating indicates cardiac risk`
+  - **Confidence:** `HIGH`
+  - **Action:** `Escalate to human`
+- **Output:**
 ```json
 {
   "urgency": "HIGH",
   "department": "Emergency",
-  "reason": "Chest pain + sweating indicates cardiac risk (Rule 1)",
-  "patient_reported": "chest pain, sweating",
-  "follow_up_findings": "duration: 30 minutes, radiation: none",
-  "unknown": "age unknown, history unknown, vitals unknown",
-  "action": "Escalate to human"
+  "reason": "Rule 1: Chest pain + sweating indicates cardiac risk",
+  "patient_reported": "I have chest pain and sweating",
+  "follow_up_findings": {
+    "duration": "30 minutes",
+    "radiation": "Left arm"
+  },
+  "unknown": "age unknown, history unknown, severity unknown, vitals unknown",
+  "action": "Escalate to human",
+  "confidence": "HIGH"
 }
 ```
 

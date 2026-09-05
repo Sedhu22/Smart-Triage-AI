@@ -919,8 +919,8 @@
 
     <!-- Main Intake Input Card -->
     <section class="intake-card">
-      <label for="symptomInput" class="intake-label">Describe Patient Symptoms</label>
-      <p class="intake-sublabel">Enter the patient's symptoms in plain natural language. The system identifies missing clinical parameters and prompts targeted questions.</p>
+      <label for="symptomInput" class="intake-label">Smart Triage AI – Patient Intake Assistant</label>
+      <p class="intake-sublabel">Enter symptoms in natural language. The system analyzes clinical markers, asks targeted follow-ups, and determines triage urgency.</p>
 
       <textarea 
         id="symptomInput" 
@@ -977,6 +977,10 @@
           <div id="deptBadge" class="dept-badge Emergency">
             <span>🚨</span>
             <span id="deptText">Emergency Department</span>
+          </div>
+          <div id="confidenceBadge" class="dept-badge" style="background: rgba(147, 51, 234, 0.12); border: 1px solid rgba(147, 51, 234, 0.35); color: #d8b4fe;">
+            <span>🎯</span>
+            <span id="confidenceText">Confidence: HIGH</span>
           </div>
         </div>
 
@@ -1265,6 +1269,12 @@
       const deptText = document.getElementById("deptText");
       deptBadge.className = `dept-badge ${data.department}`;
       deptText.innerText = data.department === "Emergency" ? "Emergency Department 🚨" : "General Outpatient Clinic 🩺";
+
+      // Confidence badge
+      const confText = document.getElementById("confidenceText");
+      if (confText && data.confidence) {
+        confText.innerText = `Confidence: ${data.confidence}`;
+      }
 
       // Triggered rule & reasoning
       document.getElementById("triggeredRuleTag").innerText = data.triggered_rule || "Rule 1";

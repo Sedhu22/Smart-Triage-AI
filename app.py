@@ -251,6 +251,7 @@ def perform_triage():
             "disclaimer": getattr(assessment, "disclaimer", "Strict Clinical Notice: This is a triage priority assessment and NOT a medical diagnosis.")
         }
 
+        logger.info("Triage completed successfully for: '%s' -> %s / %s", symptoms[:40], assessment.urgency, department_val)
         return jsonify(safe_output)
     except Exception as e:
         logger.exception("Error performing triage: %s", e)

@@ -1,210 +1,280 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smart Triage AI – Patient Intake Assistant (TRACK_ID=PS01)</title>
-  <meta name="description" content="AI-powered patient intake and clinical triage assistant. Generates intelligent follow-up questions and deterministic emergency severity index routing with zero clinical guessing.">
+  <meta name="description" content="AI-powered patient intake and clinical emergency severity triage assistant with deterministic safety rules and zero hallucination risk.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
   <style>
+    /* ==========================================================================
+       1. THEME TOKENS & DESIGN SYSTEM (DARK & LIGHT MODES)
+       ========================================================================== */
     :root {
-      --bg-base: #080d1a;
-      --bg-surface: #0f172a;
-      --bg-card: rgba(15, 23, 42, 0.75);
-      --bg-card-hover: rgba(30, 41, 59, 0.85);
-      --border-subtle: rgba(148, 163, 184, 0.12);
-      --border-active: rgba(56, 189, 248, 0.35);
-      --text-main: #f8fafc;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --transition-base: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --radius-pill: 9999px;
+
+      /* Primary Brand Colors */
+      --color-primary-start: #3b82f6;
+      --color-primary-end: #06b6d4;
+      --gradient-primary: linear-gradient(135deg, var(--color-primary-start), var(--color-primary-end));
+
+      /* Clinical Urgency Colors */
+      --urgency-high: #ef4444;
+      --urgency-high-glow: rgba(239, 68, 68, 0.35);
+      --urgency-med: #facc15;
+      --urgency-med-glow: rgba(250, 204, 21, 0.3);
+      --urgency-low: #22c55e;
+      --urgency-low-glow: rgba(34, 197, 94, 0.3);
+    }
+
+    /* Dark Mode (Default) */
+    html[data-theme="dark"] {
+      --bg-base: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-card: rgba(30, 41, 59, 0.75);
+      --bg-card-hover: rgba(30, 41, 59, 0.92);
+      --bg-input: #0b1120;
+      --border-color: rgba(255, 255, 255, 0.1);
+      --border-highlight: rgba(56, 189, 248, 0.4);
+      --border-focus: #38bdf8;
+      
+      --text-main: #e2e8f0;
       --text-muted: #94a3b8;
       --text-dim: #64748b;
       
-      --cyan-primary: #06b6d4;
-      --cyan-glow: rgba(6, 182, 212, 0.25);
-      --blue-accent: #3b82f6;
-      
-      --urgency-high: #ef4444;
-      --urgency-high-bg: rgba(239, 68, 68, 0.15);
-      --urgency-high-border: rgba(239, 68, 68, 0.4);
-      
-      --urgency-med: #f59e0b;
-      --urgency-med-bg: rgba(245, 158, 11, 0.15);
-      --urgency-med-border: rgba(245, 158, 11, 0.4);
-      
-      --urgency-low: #10b981;
-      --urgency-low-bg: rgba(16, 185, 129, 0.15);
-      --urgency-low-border: rgba(16, 185, 129, 0.4);
-      
-      --radius-sm: 8px;
-      --radius-md: 14px;
-      --radius-lg: 20px;
-      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-mono: 'JetBrains Mono', monospace;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+      --shadow-card: 0 16px 40px -10px rgba(0, 0, 0, 0.45);
+      --shadow-hover: 0 22px 50px -10px rgba(0, 0, 0, 0.65);
+      --badge-bg: rgba(255, 255, 255, 0.06);
+
+      --bg-ambient-1: radial-gradient(circle at 10% 10%, rgba(56, 189, 248, 0.12) 0%, transparent 45%);
+      --bg-ambient-2: radial-gradient(circle at 90% 90%, rgba(59, 130, 246, 0.1) 0%, transparent 50%);
     }
 
+    /* Light Mode */
+    html[data-theme="light"] {
+      --bg-base: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.82);
+      --bg-card-hover: #ffffff;
+      --bg-input: #f1f5f9;
+      --border-color: rgba(15, 23, 42, 0.08);
+      --border-highlight: rgba(37, 99, 235, 0.3);
+      --border-focus: #2563eb;
+      
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #94a3b8;
+      
+      --accent: #2563eb;
+      --accent-glow: rgba(37, 99, 235, 0.2);
+      --shadow-card: 0 14px 34px -10px rgba(15, 23, 42, 0.08);
+      --shadow-hover: 0 20px 45px -10px rgba(15, 23, 42, 0.14);
+      --badge-bg: rgba(15, 23, 42, 0.04);
+
+      --bg-ambient-1: radial-gradient(circle at 15% 15%, rgba(37, 99, 235, 0.07) 0%, transparent 50%);
+      --bg-ambient-2: radial-gradient(circle at 85% 85%, rgba(6, 182, 212, 0.06) 0%, transparent 50%);
+    }
+
+    /* ==========================================================================
+       2. GLOBAL RESETS & AMBIENT BACKGROUND
+       ========================================================================== */
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-font-smoothing: antialiased;
     }
 
     body {
       background-color: var(--bg-base);
       color: var(--text-main);
-      font-family: var(--font-main);
+      font-family: var(--font-sans);
       min-height: 100vh;
-      line-height: 1.5;
-      background-image: 
-        radial-gradient(at 0% 0%, rgba(6, 182, 212, 0.12) 0px, transparent 50%),
-        radial-gradient(at 100% 100%, rgba(59, 130, 246, 0.08) 0px, transparent 50%),
-        radial-gradient(at 50% 50%, rgba(15, 23, 42, 0.4) 0px, transparent 100%);
+      line-height: 1.6;
+      background-image: var(--bg-ambient-1), var(--bg-ambient-2);
       background-attachment: fixed;
-      padding-bottom: 60px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      padding-bottom: 70px;
+      overflow-x: hidden;
     }
 
-    /* Container */
-    .app-container {
-      max-width: 1100px;
+    .app-wrapper {
+      max-width: 1040px;
       margin: 0 auto;
-      padding: 24px 20px;
+      padding: 30px 20px;
     }
 
-    /* Header */
-    .header {
+    /* ==========================================================================
+       3. NAVIGATION & HEADER
+       ========================================================================== */
+    .app-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 16px 24px;
       background: var(--bg-card);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-color);
       border-radius: var(--radius-lg);
-      margin-bottom: 28px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      box-shadow: var(--shadow-card);
+      margin-bottom: 30px;
+      transition: var(--transition-base);
     }
 
-    .brand-section {
+    .brand-cluster {
       display: flex;
       align-items: center;
       gap: 14px;
     }
 
-    .brand-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #06b6d4, #2563eb);
+    .brand-icon-shield {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: var(--gradient-primary);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 22px;
-      box-shadow: 0 4px 14px var(--cyan-glow);
+      box-shadow: 0 8px 20px var(--accent-glow);
+      color: #fff;
     }
 
-    .brand-text h1 {
+    .brand-headings h1 {
       font-size: 20px;
-      font-weight: 700;
+      font-weight: 800;
       letter-spacing: -0.02em;
-      color: #ffffff;
+      color: var(--text-main);
       display: flex;
       align-items: center;
       gap: 10px;
     }
 
-    .brand-text p {
+    .brand-headings p {
       font-size: 13px;
       color: var(--text-muted);
+      font-weight: 500;
     }
 
-    .track-badge {
+    .track-tag {
       font-size: 11px;
       font-family: var(--font-mono);
       padding: 3px 8px;
       border-radius: 6px;
-      background: rgba(6, 182, 212, 0.15);
-      color: var(--cyan-primary);
+      background: rgba(6, 182, 212, 0.12);
+      color: #06b6d4;
       border: 1px solid rgba(6, 182, 212, 0.3);
-      font-weight: 600;
+      font-weight: 700;
     }
 
-    .header-actions {
+    .header-controls {
       display: flex;
       align-items: center;
       gap: 12px;
     }
 
-    .mode-pill {
+    .status-pill {
       display: flex;
       align-items: center;
       gap: 8px;
       padding: 6px 14px;
-      border-radius: 30px;
+      border-radius: var(--radius-pill);
       font-size: 12px;
       font-weight: 600;
-      background: rgba(16, 185, 129, 0.1);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      color: #34d399;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.28);
+      color: #22c55e;
     }
 
-    .mode-pill.fallback {
-      background: rgba(245, 158, 11, 0.1);
-      border: 1px solid rgba(245, 158, 11, 0.3);
-      color: #fbbf24;
+    .status-pill.fallback {
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.3);
+      color: #eab308;
     }
 
-    .status-dot {
-      width: 8px;
-      height: 8px;
+    .pulsing-indicator {
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: currentColor;
       box-shadow: 0 0 8px currentColor;
     }
 
-    .btn-key-toggle {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-muted);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 12px;
+    /* Modern Theme Toggle Switch */
+    .theme-toggle-btn {
+      background: var(--badge-bg);
+      border: 1px solid var(--border-color);
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
       cursor: pointer;
-      font-weight: 500;
-      transition: all 0.2s ease;
-    }
-
-    .btn-key-toggle:hover {
-      background: rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
       color: var(--text-main);
+      font-size: 18px;
+      transition: var(--transition-base);
     }
 
-    /* Key Drawer */
-    .key-drawer {
+    .theme-toggle-btn:hover {
+      background: var(--bg-surface);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-card);
+    }
+
+    .btn-key-drawer {
+      background: var(--badge-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition-base);
+    }
+
+    .btn-key-drawer:hover {
+      color: var(--text-main);
+      background: var(--bg-surface);
+    }
+
+    /* Key Drawer Modal */
+    .key-drawer-box {
       display: none;
-      background: rgba(15, 23, 42, 0.95);
-      border: 1px solid var(--border-active);
+      background: var(--bg-card);
+      border: 1px solid var(--border-highlight);
       border-radius: var(--radius-md);
       padding: 16px 20px;
       margin-bottom: 24px;
-      backdrop-filter: blur(12px);
-    }
-
-    .key-drawer.open {
-      display: block;
+      box-shadow: var(--shadow-card);
       animation: fadeIn 0.25s ease-out;
     }
 
-    .key-drawer-content {
+    .key-drawer-box.open { display: block; }
+
+    .key-drawer-row {
       display: flex;
-      gap: 12px;
-      align-items: center;
+      gap: 10px;
     }
 
     .key-input {
       flex: 1;
-      background: #090d16;
-      border: 1px solid var(--border-subtle);
-      color: #fff;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
       padding: 10px 14px;
       border-radius: var(--radius-sm);
       font-family: var(--font-mono);
@@ -213,68 +283,74 @@
 
     .key-input:focus {
       outline: none;
-      border-color: var(--cyan-primary);
+      border-color: var(--border-focus);
     }
 
-    .btn-save-key {
-      background: var(--cyan-primary);
-      color: #000;
+    .btn-apply-key {
+      background: var(--gradient-primary);
+      color: #fff;
       border: none;
       padding: 10px 18px;
       border-radius: var(--radius-sm);
-      font-weight: 600;
+      font-weight: 700;
       font-size: 13px;
       cursor: pointer;
     }
 
-    /* Quick Presets Section */
-    .presets-card {
+    /* ==========================================================================
+       4. QUICK PRESETS BAR (HACKATHON SHOWCASE)
+       ========================================================================== */
+    .presets-panel {
       background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
       border-radius: var(--radius-lg);
       padding: 20px 24px;
       margin-bottom: 28px;
+      box-shadow: var(--shadow-card);
     }
 
-    .section-title {
-      font-size: 14px;
-      font-weight: 700;
+    .panel-eyebrow {
+      font-size: 12px;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
       margin-bottom: 14px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .presets-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 10px;
+      gap: 12px;
     }
 
-    .preset-btn {
-      background: rgba(30, 41, 59, 0.5);
-      border: 1px solid var(--border-subtle);
+    .preset-chip {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
       border-radius: var(--radius-md);
-      padding: 12px 14px;
-      text-align: left;
+      padding: 14px;
       cursor: pointer;
-      color: var(--text-main);
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      text-align: left;
+      transition: var(--transition-base);
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
+      position: relative;
+      overflow: hidden;
     }
 
-    .preset-btn:hover {
-      background: var(--bg-card-hover);
-      border-color: var(--border-active);
-      transform: translateY(-2px);
+    .preset-chip:hover {
+      transform: translateY(-6px) scale(1.02);
+      border-color: var(--border-highlight);
+      box-shadow: var(--shadow-hover);
     }
 
-    .preset-tag {
+    .preset-category {
       font-size: 11px;
       font-weight: 700;
       display: inline-flex;
@@ -282,388 +358,444 @@
       gap: 5px;
     }
 
-    .preset-tag.red { color: #f87171; }
-    .preset-tag.amber { color: #fbbf24; }
-    .preset-tag.green { color: #34d399; }
-    .preset-tag.purple { color: #c084fc; }
+    .preset-category.red { color: #f87171; }
+    .preset-category.green { color: #4ade80; }
+    .preset-category.amber { color: #fbbf24; }
+    .preset-category.purple { color: #c084fc; }
 
-    .preset-text {
+    .preset-quote {
       font-size: 13px;
-      color: #cbd5e1;
+      font-weight: 500;
+      color: var(--text-muted);
       line-height: 1.35;
     }
 
-    /* Main Intake Card */
-    .intake-card {
+    /* ==========================================================================
+       5. HERO INPUT BOX (FUTURISTIC AI INTAKE)
+       ========================================================================== */
+    .hero-intake-card {
       background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-color);
       border-radius: var(--radius-lg);
-      padding: 28px;
+      padding: 32px;
       margin-bottom: 28px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
-      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-card);
+      position: relative;
     }
 
-    .intake-label {
-      display: block;
-      font-size: 16px;
-      font-weight: 700;
-      color: #fff;
-      margin-bottom: 8px;
+    .intake-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 6px;
     }
 
-    .intake-sublabel {
-      font-size: 13px;
+    .intake-subtitle {
+      font-size: 14px;
       color: var(--text-muted);
-      margin-bottom: 16px;
+      margin-bottom: 20px;
     }
 
-    .symptom-textarea {
-      width: 100%;
-      min-height: 120px;
-      background: #090e1a;
-      border: 1px solid rgba(148, 163, 184, 0.2);
+    .input-glow-wrapper {
+      position: relative;
       border-radius: var(--radius-md);
-      padding: 16px;
-      color: #fff;
-      font-family: var(--font-main);
+      transition: var(--transition-base);
+    }
+
+    .symptom-input-hero {
+      width: 100%;
+      min-height: 125px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      color: var(--text-main);
+      font-family: var(--font-sans);
       font-size: 15px;
       line-height: 1.6;
       resize: vertical;
-      transition: all 0.2s ease;
+      transition: var(--transition-base);
     }
 
-    .symptom-textarea:focus {
+    .symptom-input-hero:focus {
       outline: none;
-      border-color: var(--cyan-primary);
-      box-shadow: 0 0 0 3px var(--cyan-glow);
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 4px var(--accent-glow);
     }
 
-    .button-row {
+    .actions-bar {
       display: flex;
+      align-items: center;
       gap: 12px;
-      margin-top: 20px;
+      margin-top: 22px;
       flex-wrap: wrap;
     }
 
-    .btn-primary {
-      background: linear-gradient(135deg, #06b6d4, #0284c7);
-      color: #ffffff;
-      border: none;
-      padding: 14px 28px;
-      border-radius: var(--radius-md);
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
+    /* Buttons with Ripple Effect */
+    .btn {
+      position: relative;
+      overflow: hidden;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
-      transition: all 0.2s ease;
-      box-shadow: 0 4px 18px rgba(6, 182, 212, 0.3);
+      padding: 13px 26px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: var(--transition-base);
+      user-select: none;
+    }
+
+    .btn-primary {
+      background: var(--gradient-primary);
+      color: #ffffff;
+      box-shadow: 0 6px 20px var(--accent-glow);
     }
 
     .btn-primary:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 24px rgba(6, 182, 212, 0.45);
+      transform: scale(1.05);
+      box-shadow: 0 12px 32px var(--accent-glow);
     }
 
     .btn-secondary {
-      background: rgba(30, 41, 59, 0.8);
+      background: var(--bg-surface);
       color: var(--text-main);
-      border: 1px solid var(--border-subtle);
-      padding: 14px 24px;
-      border-radius: var(--radius-md);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      transition: all 0.2s ease;
+      border: 1px solid var(--border-color);
     }
 
     .btn-secondary:hover {
       background: var(--bg-card-hover);
-      border-color: var(--border-active);
+      border-color: var(--border-highlight);
+      transform: translateY(-2px);
     }
 
-    .btn-reset {
+    .btn-ghost {
       background: transparent;
       color: var(--text-muted);
-      border: 1px dashed var(--border-subtle);
-      padding: 14px 20px;
-      border-radius: var(--radius-md);
-      font-size: 14px;
-      cursor: pointer;
+      border: 1px dashed var(--border-color);
       margin-left: auto;
     }
 
-    .btn-reset:hover {
-      color: #ef4444;
-      border-color: rgba(239, 68, 68, 0.3);
+    .btn-ghost:hover {
+      color: var(--urgency-high);
+      border-color: var(--urgency-high);
     }
 
-    /* Follow-up Questions Card */
-    .followup-card {
+    /* Ripple Animation Element */
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      transform: scale(0);
+      animation: ripple 0.6s linear;
+      background-color: rgba(255, 255, 255, 0.4);
+      pointer-events: none;
+    }
+
+    @keyframes ripple {
+      to {
+        transform: scale(4);
+        opacity: 0;
+      }
+    }
+
+    /* ==========================================================================
+       6. CLINICAL FOLLOW-UP INQUIRIES (STAGE 2)
+       ========================================================================== */
+    .followup-card-section {
       display: none;
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid var(--cyan-primary);
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--accent);
       border-radius: var(--radius-lg);
-      padding: 28px;
+      padding: 30px;
       margin-bottom: 28px;
-      box-shadow: 0 0 30px rgba(6, 182, 212, 0.15);
-      animation: slideDown 0.3s ease-out;
+      box-shadow: var(--shadow-hover);
+      animation: slideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    .followup-card.active {
-      display: block;
-    }
+    .followup-card-section.active { display: block; }
 
-    .followup-header {
+    .followup-header-row {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       margin-bottom: 20px;
-      border-bottom: 1px solid var(--border-subtle);
-      padding-bottom: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-color);
     }
 
-    .followup-header h2 {
+    .followup-header-row h2 {
       font-size: 18px;
-      font-weight: 700;
-      color: #ffffff;
+      font-weight: 800;
+      color: var(--text-main);
       display: flex;
       align-items: center;
       gap: 10px;
     }
 
-    .ai-source-badge {
-      font-size: 12px;
+    .ai-engine-tag {
+      font-size: 11px;
       font-family: var(--font-mono);
-      background: rgba(6, 182, 212, 0.15);
-      color: var(--cyan-primary);
+      background: rgba(6, 182, 212, 0.12);
+      color: #06b6d4;
       padding: 4px 10px;
-      border-radius: 6px;
+      border-radius: var(--radius-pill);
       border: 1px solid rgba(6, 182, 212, 0.3);
     }
 
-    .questions-container {
+    .questions-wrapper {
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
       margin-bottom: 24px;
     }
 
-    .question-item {
-      background: #090e1a;
-      border: 1px solid var(--border-subtle);
+    .question-block {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
       border-radius: var(--radius-md);
-      padding: 18px;
+      padding: 18px 20px;
+      transition: var(--transition-base);
     }
 
-    .question-item label {
+    .question-block:hover {
+      border-color: var(--border-highlight);
+    }
+
+    .question-block label {
       display: block;
-      font-weight: 600;
+      font-weight: 700;
       font-size: 14px;
-      color: #f1f5f9;
-      margin-bottom: 6px;
+      color: var(--text-main);
+      margin-bottom: 5px;
     }
 
-    .question-reason {
+    .question-rationale {
       font-size: 12px;
       color: var(--text-dim);
-      margin-bottom: 12px;
       font-style: italic;
+      margin-bottom: 12px;
     }
 
-    .question-input {
+    .field-input {
       width: 100%;
-      background: #0f172a;
-      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
       border-radius: var(--radius-sm);
       padding: 10px 14px;
-      color: #fff;
+      color: var(--text-main);
       font-size: 14px;
-      font-family: var(--font-main);
+      font-family: var(--font-sans);
+      transition: var(--transition-base);
     }
 
-    .question-input:focus {
+    .field-input:focus {
       outline: none;
-      border-color: var(--cyan-primary);
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px var(--accent-glow);
     }
 
-    select.question-input {
+    select.field-input {
       appearance: none;
       background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
       background-repeat: no-repeat;
       background-position: right 14px center;
       background-size: 16px;
-      padding-right: 40px;
+      padding-right: 38px;
     }
 
-    /* Structured Result Card */
-    .result-card {
+    /* ==========================================================================
+       7. STRUCTURED TRIAGE RESULT CARD (STAGE 3 - THE HERO OUTPUT)
+       ========================================================================== */
+    .result-card-section {
       display: none;
-      background: var(--bg-surface);
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
       border-radius: var(--radius-lg);
-      border: 1px solid var(--border-subtle);
-      padding: 32px;
+      padding: 34px;
       margin-bottom: 28px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+      box-shadow: var(--shadow-hover);
       animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    .result-card.active {
-      display: block;
-    }
+    .result-card-section.active { display: block; }
 
-    .result-top-banner {
+    .result-badges-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 16px;
+      gap: 14px;
       padding-bottom: 24px;
-      border-bottom: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-color);
       margin-bottom: 24px;
     }
 
-    .status-group {
+    .badges-cluster {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
       flex-wrap: wrap;
     }
 
-    /* Urgency Badges */
-    .urgency-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 20px;
-      border-radius: 40px;
-      font-size: 16px;
-      font-weight: 800;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-    }
-
-    .urgency-badge.HIGH {
-      background: var(--urgency-high-bg);
-      border: 2px solid var(--urgency-high-border);
-      color: #fca5a5;
-      box-shadow: 0 0 20px rgba(239, 68, 68, 0.25);
-    }
-
-    .urgency-badge.MEDIUM {
-      background: var(--urgency-med-bg);
-      border: 2px solid var(--urgency-med-border);
-      color: #fde68a;
-      box-shadow: 0 0 15px rgba(245, 158, 11, 0.2);
-    }
-
-    .urgency-badge.LOW {
-      background: var(--urgency-low-bg);
-      border: 2px solid var(--urgency-low-border);
-      color: #86efac;
-      box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
-    }
-
-    .pulse-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: currentColor;
-      box-shadow: 0 0 10px currentColor;
-    }
-
-    .urgency-badge.HIGH .pulse-dot {
-      animation: pulseAlert 1.2s infinite;
-    }
-
-    /* Department Badge */
-    .dept-badge {
+    /* Urgency Badges with Glowing Accents */
+    .badge-urgency {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 10px 18px;
-      border-radius: 40px;
+      padding: 8px 18px;
+      border-radius: var(--radius-pill);
       font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.1);
+    }
+
+    .badge-urgency.HIGH {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1.5px solid var(--urgency-high);
+      color: #ef4444;
+      box-shadow: 0 0 24px var(--urgency-high-glow);
+    }
+
+    .badge-urgency.MEDIUM {
+      background: rgba(250, 204, 21, 0.14);
+      border: 1.5px solid var(--urgency-med);
+      color: #eab308;
+      box-shadow: 0 0 20px var(--urgency-med-glow);
+    }
+
+    .badge-urgency.LOW {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1.5px solid var(--urgency-low);
+      color: #22c55e;
+      box-shadow: 0 0 20px var(--urgency-low-glow);
+    }
+
+    .urgency-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .badge-urgency.HIGH .urgency-pulse {
+      animation: alertPulse 1.2s infinite cubic-bezier(0.4, 0, 0.6, 1);
+    }
+
+    .badge-department {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 14px;
       font-weight: 700;
       background: rgba(59, 130, 246, 0.12);
       border: 1px solid rgba(59, 130, 246, 0.35);
-      color: #93c5fd;
+      color: var(--accent);
     }
 
-    .dept-badge.Emergency {
+    .badge-department.Emergency {
       background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #f87171;
+    }
+
+    .badge-confidence {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 14px;
+      font-weight: 700;
+      background: rgba(168, 85, 247, 0.12);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      color: #c084fc;
     }
 
     /* Clinical Reasoning Box */
-    .reasoning-box {
-      background: #090e1a;
-      border: 1px solid var(--border-subtle);
-      border-left: 4px solid var(--cyan-primary);
+    .reasoning-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-left: 4px solid var(--accent);
       border-radius: var(--radius-md);
-      padding: 20px;
+      padding: 20px 22px;
       margin-bottom: 24px;
+      box-shadow: var(--shadow-card);
     }
 
-    .reasoning-header {
+    .reasoning-meta {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
-    .reasoning-title {
-      font-size: 13px;
-      font-weight: 700;
+    .reasoning-heading {
+      font-size: 12px;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--cyan-primary);
+      letter-spacing: 0.08em;
+      color: var(--accent);
       display: flex;
       align-items: center;
       gap: 6px;
     }
 
-    .rule-tag {
+    .rule-chip {
       font-family: var(--font-mono);
       font-size: 11px;
-      background: rgba(148, 163, 184, 0.1);
+      background: var(--badge-bg);
       padding: 2px 8px;
       border-radius: 4px;
-      color: #94a3b8;
+      color: var(--text-dim);
+      border: 1px solid var(--border-color);
     }
 
-    .reasoning-text {
+    .reasoning-paragraph {
       font-size: 15px;
-      color: #e2e8f0;
+      color: var(--text-main);
       line-height: 1.6;
+      font-weight: 500;
     }
 
-    /* 4-Grid Output Details */
-    .details-grid {
+    /* 3-Column Structured Grid */
+    .structured-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 16px;
       margin-bottom: 24px;
     }
 
-    .detail-card {
-      background: #090e1a;
-      border: 1px solid var(--border-subtle);
+    .grid-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
       border-radius: var(--radius-md);
-      padding: 16px;
+      padding: 18px;
+      transition: var(--transition-base);
     }
 
-    .detail-card h4 {
+    .grid-card:hover {
+      border-color: var(--border-highlight);
+    }
+
+    .grid-card h3 {
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.08em;
       color: var(--text-muted);
       margin-bottom: 12px;
       display: flex;
@@ -671,14 +803,15 @@
       gap: 6px;
     }
 
-    .tag-list {
+    .chip-container {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
     }
 
-    .symptom-tag {
+    .symptom-tag-pill {
       font-size: 12px;
+      font-weight: 600;
       padding: 4px 10px;
       border-radius: 6px;
       background: rgba(56, 189, 248, 0.12);
@@ -686,299 +819,341 @@
       border: 1px solid rgba(56, 189, 248, 0.25);
     }
 
-    .findings-list {
+    .findings-ul {
       list-style: none;
       display: flex;
       flex-direction: column;
       gap: 8px;
       font-size: 13px;
-      color: #cbd5e1;
+      color: var(--text-main);
     }
 
-    .finding-item {
+    .finding-row {
       display: flex;
       flex-direction: column;
       gap: 2px;
     }
 
-    .finding-key {
+    .finding-label {
       font-size: 11px;
       color: var(--text-dim);
       text-transform: capitalize;
     }
 
-    .unknown-tag {
+    .unknown-item-pill {
       font-size: 12px;
-      padding: 5px 10px;
+      font-weight: 600;
+      padding: 6px 10px;
       border-radius: 6px;
-      background: rgba(245, 158, 11, 0.12);
-      color: #fcd34d;
-      border: 1px solid rgba(245, 158, 11, 0.25);
+      background: rgba(250, 204, 21, 0.12);
+      color: #eab308;
+      border: 1px solid rgba(250, 204, 21, 0.25);
       display: flex;
       align-items: center;
       gap: 6px;
       margin-bottom: 6px;
-      line-height: 1.3;
+      line-height: 1.35;
     }
 
     /* Final Action Banner */
-    .action-banner {
-      background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.9));
-      border: 2px solid var(--border-active);
+    .action-callout-card {
+      background: linear-gradient(135deg, var(--bg-surface), var(--bg-card));
+      border: 2px solid var(--border-highlight);
       border-radius: var(--radius-md);
-      padding: 20px 24px;
+      padding: 22px 24px;
       margin-bottom: 24px;
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 18px;
+      box-shadow: var(--shadow-card);
     }
 
-    .action-banner.escalated {
-      border-color: rgba(239, 68, 68, 0.6);
-      background: linear-gradient(135deg, rgba(127, 29, 29, 0.35), rgba(15, 23, 42, 0.9));
+    .action-callout-card.escalate {
+      border-color: rgba(239, 68, 68, 0.65);
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), var(--bg-surface));
+      box-shadow: 0 0 28px var(--urgency-high-glow);
     }
 
-    .action-icon {
-      font-size: 28px;
+    .action-big-icon {
+      font-size: 32px;
       flex-shrink: 0;
     }
 
-    .action-content h3 {
-      font-size: 13px;
-      font-weight: 700;
+    .action-text-cluster h4 {
+      font-size: 12px;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.08em;
       color: var(--text-muted);
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
-    .action-banner.escalated .action-content h3 {
-      color: #fca5a5;
+    .action-callout-card.escalate .action-text-cluster h4 {
+      color: #f87171;
     }
 
-    .action-text {
-      font-size: 16px;
-      font-weight: 700;
-      color: #ffffff;
+    .action-primary-text {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-main);
     }
 
-    /* Strict Disclaimer */
-    .disclaimer-box {
-      background: rgba(15, 23, 42, 0.6);
-      border: 1px solid rgba(148, 163, 184, 0.1);
+    /* Raw JSON Inspect Accordion (Judges Delight) */
+    .json-accordion {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
       border-radius: var(--radius-sm);
-      padding: 12px 16px;
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+
+    .json-accordion-header {
+      padding: 12px 18px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+
+    .json-accordion-header:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-main);
+    }
+
+    .json-pre-block {
+      display: none;
+      padding: 16px;
+      background: var(--bg-input);
+      color: #38bdf8;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-x: auto;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .json-accordion.open .json-pre-block { display: block; }
+
+    /* Strict Medical Disclaimer */
+    .clinical-disclaimer-box {
+      background: var(--badge-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
       font-size: 12px;
       color: var(--text-dim);
       line-height: 1.5;
       display: flex;
       align-items: flex-start;
-      gap: 10px;
+      gap: 12px;
     }
 
-    /* Loading Overlay */
-    .spinner {
+    /* Animations & Spinners */
+    .spinner-ring {
       display: inline-block;
       width: 16px;
       height: 16px;
       border: 2px solid rgba(255, 255, 255, 0.3);
       border-radius: 50%;
       border-top-color: #fff;
-      animation: spin 0.8s linear infinite;
+      animation: spin 0.75s linear infinite;
     }
 
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
+    @keyframes spin { to { transform: rotate(360deg); } }
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
+      from { opacity: 0; transform: translateY(12px); }
       to { opacity: 1; transform: translateY(0); }
     }
-
     @keyframes slideDown {
-      from { opacity: 0; transform: translateY(-10px); }
+      from { opacity: 0; transform: translateY(-12px); }
       to { opacity: 1; transform: translateY(0); }
     }
-
-    @keyframes pulseAlert {
-      0% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.3); opacity: 0.6; }
-      100% { transform: scale(1); opacity: 1; }
+    @keyframes alertPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.3); }
     }
 
     /* Responsive */
     @media (max-width: 768px) {
-      .header {
+      .app-header {
         flex-direction: column;
         align-items: flex-start;
-        gap: 14px;
+        gap: 16px;
       }
-      .header-actions {
+      .header-controls {
         width: 100%;
         justify-content: space-between;
       }
-      .presets-grid {
-        grid-template-columns: 1fr;
-      }
-      .result-top-banner {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-      .button-row {
+      .actions-bar {
         flex-direction: column;
       }
-      .btn-primary, .btn-secondary, .btn-reset {
+      .btn {
         width: 100%;
-        justify-content: center;
+      }
+      .btn-ghost {
+        margin-left: 0;
       }
     }
   </style>
 </head>
 <body>
 
-  <div class="app-container">
+  <div class="app-wrapper">
 
-    <!-- Header Section -->
-    <header class="header">
-      <div class="brand-section">
-        <div class="brand-icon">🩺</div>
-        <div class="brand-text">
+    <!-- Header & Navigation Bar -->
+    <header class="app-header">
+      <div class="brand-cluster">
+        <div class="brand-icon-shield">🩺</div>
+        <div class="brand-headings">
           <h1>
             Smart Triage AI
-            <span class="track-badge">TRACK_ID=PS01</span>
+            <span class="track-tag">TRACK_ID=PS01</span>
           </h1>
           <p>Patient Intake & Emergency Severity Triage Guardrails</p>
         </div>
       </div>
 
-      <div class="header-actions">
-        <div id="aiModeBadge" class="mode-pill">
-          <span class="status-dot"></span>
+      <div class="header-controls">
+        <div id="aiModeBadge" class="status-pill">
+          <span class="pulsing-indicator"></span>
           <span id="aiModeText">Checking AI Engine...</span>
         </div>
-        <button id="btnToggleKey" class="btn-key-toggle" onclick="toggleKeyDrawer()">
+
+        <button id="btnThemeToggle" class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Dark/Light Mode" aria-label="Toggle Theme">
+          🌙
+        </button>
+
+        <button id="btnToggleKey" class="btn-key-drawer" onclick="toggleKeyDrawer()">
           🔑 API Key
         </button>
       </div>
     </header>
 
     <!-- Gemini Key Config Drawer -->
-    <div id="keyDrawer" class="key-drawer">
-      <div class="key-drawer-content">
+    <div id="keyDrawer" class="key-drawer-box">
+      <div class="key-drawer-row">
         <input 
           type="password" 
           id="customApiKey" 
           class="key-input" 
           placeholder="Enter Gemini API Key (e.g. AIzaSy...) [Leave empty to use built-in simulator]"
         />
-        <button class="btn-save-key" onclick="saveApiKey()">Apply Key</button>
+        <button class="btn-apply-key" onclick="saveApiKey()">Apply Key</button>
       </div>
       <p style="font-size: 11px; color: var(--text-dim); margin-top: 8px;">
         Note: The app runs 100% reliably out of the box with the deterministic clinical safety simulator even without an API key.
       </p>
     </div>
 
-    <!-- Quick Presets -->
-    <section class="presets-card">
-      <div class="section-title">
-        <span>⚡ Quick Clinical Test Presets (Hackathon Showcase)</span>
+    <!-- Quick Presets Panel (Hackathon Showcase) -->
+    <section class="presets-panel">
+      <div class="panel-eyebrow">
+        <span>⚡ Quick Clinical Test Presets (Hackathon Evaluation)</span>
       </div>
       <div class="presets-grid">
-        <button class="preset-btn" onclick="applyPreset('I have chest pain and sweating for the past 30 minutes, feeling pressure.')">
-          <span class="preset-tag red">🚨 Cardiac Red Flag</span>
-          <span class="preset-text">"I have chest pain and sweating"</span>
+        <button class="preset-chip" onclick="applyPreset('I have chest pain and sweating for the past 30 minutes, feeling pressure.')">
+          <span class="preset-category red">🚨 Rule 1 (Cardiac)</span>
+          <span class="preset-quote">"I have chest pain and sweating"</span>
         </button>
 
-        <button class="preset-btn" onclick="applyPreset('My 5-year-old child has a fever of 103 degrees and a stiff neck.')">
-          <span class="preset-tag red">🚨 Neuro-Infection</span>
-          <span class="preset-text">"High fever (103°F) and stiff neck"</span>
+        <button class="preset-chip" onclick="applyPreset('I am having severe breathing difficulty and shortness of breath.')">
+          <span class="preset-category red">🚨 Rule 2 (Respiratory)</span>
+          <span class="preset-quote">"Severe breathing difficulty"</span>
         </button>
 
-        <button class="preset-btn" onclick="applyPreset('I have a mild runny nose and slight scratchy sore throat for 2 days.')">
-          <span class="preset-tag green">🩺 Low Ambulatory</span>
-          <span class="preset-text">"Mild runny nose and sore throat"</span>
+        <button class="preset-chip" onclick="applyPreset('fever')">
+          <span class="preset-category green">🩺 Rule 3 (Mild Fever)</span>
+          <span class="preset-quote">"fever"</span>
         </button>
 
-        <button class="preset-btn" onclick="applyPreset('Sudden severe sharp abdominal pain with nausea, started an hour ago.')">
-          <span class="preset-tag red">🚨 Acute Abdomen</span>
-          <span class="preset-text">"Sudden severe abdominal pain"</span>
+        <button class="preset-chip" onclick="applyPreset('My 5-year-old child has a fever of 103 degrees and a stiff neck.')">
+          <span class="preset-category red">🚨 Rule 3B (Neuro-Infection)</span>
+          <span class="preset-quote">"High fever (103°F) and stiff neck"</span>
         </button>
 
-        <button class="preset-btn" onclick="applyPreset('Twisted my ankle while jogging this morning. Mild swelling, can still bear weight.')">
-          <span class="preset-tag amber">⚠️ Musculoskeletal</span>
-          <span class="preset-text">"Twisted ankle, mild swelling"</span>
+        <button class="preset-chip" onclick="applyPreset('Sudden severe sharp abdominal pain with vomiting blood.')">
+          <span class="preset-category red">🚨 Rule 4 (Acute Abdomen)</span>
+          <span class="preset-quote">"Severe abdominal pain + bleeding"</span>
         </button>
 
-        <button class="preset-btn" onclick="applyPreset('I feel vaguely unwell with tingling in my toes.')">
-          <span class="preset-tag purple">❓ Uncertain Presentation</span>
-          <span class="preset-text">"Vague unwell feeling (Escalation)"</span>
+        <button class="preset-chip" onclick="applyPreset('Twisted my ankle while jogging, mild swelling, can still walk.')">
+          <span class="preset-category amber">⚠️ Rule 5 (Musculoskeletal)</span>
+          <span class="preset-quote">"Twisted ankle, mild swelling"</span>
         </button>
       </div>
     </section>
 
-    <!-- Main Intake Input Card -->
-    <section class="intake-card">
-      <label for="symptomInput" class="intake-label">Smart Triage AI – Patient Intake Assistant</label>
-      <p class="intake-sublabel">Enter symptoms in natural language. The system analyzes clinical markers, asks targeted follow-ups, and determines triage urgency.</p>
+    <!-- Main Intake Hero Input Card -->
+    <section class="hero-intake-card">
+      <h2 class="intake-title">Smart Triage AI – Patient Intake Assistant</h2>
+      <p class="intake-subtitle">Enter symptoms in natural language. The system analyzes clinical markers, asks targeted follow-ups, and determines triage urgency.</p>
 
-      <textarea 
-        id="symptomInput" 
-        class="symptom-textarea" 
-        placeholder="E.g., I have been feeling sharp chest pain radiating to my shoulder with heavy sweating since 45 minutes ago..."
-      ></textarea>
+      <div class="input-glow-wrapper">
+        <textarea 
+          id="symptomInput" 
+          class="symptom-input-hero" 
+          placeholder="Describe your symptoms in natural language (e.g. 'I have chest pain and sweating for the past 30 minutes')..."
+        ></textarea>
+      </div>
 
-      <div class="button-row">
-        <button id="btnIntake" class="btn-primary" onclick="startIntake()">
+      <div class="actions-bar">
+        <button id="btnIntake" class="btn btn-primary" onclick="startIntake(event)">
           <span>🩺 Begin Intake & Ask Follow-Ups</span>
         </button>
-        <button id="btnDirectTriage" class="btn-secondary" onclick="executeDirectTriage()">
+        <button id="btnDirectTriage" class="btn btn-secondary" onclick="executeDirectTriage(event)">
           <span>⚡ Quick Triage (Evaluate Now)</span>
         </button>
-        <button class="btn-reset" onclick="resetAll()">
+        <button class="btn btn-ghost" onclick="resetAll()">
           <span>↺ Reset</span>
         </button>
       </div>
     </section>
 
-    <!-- Follow-up Questions Card (Step 2) -->
-    <section id="followupCard" class="followup-card">
-      <div class="followup-header">
+    <!-- Clinical Follow-Up Inquiries (Stage 2) -->
+    <section id="followupCard" class="followup-card-section">
+      <div class="followup-header-row">
         <div>
           <h2>
             <span>🔍 Clinical Follow-Up Inquiries</span>
           </h2>
           <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
-            Targeted questions generated to establish symptom onset, severity, and rule out red flags.
+            Targeted clinical questions generated to establish symptom onset, pain severity, and rule out acute red flags.
           </p>
         </div>
-        <span id="followupSource" class="ai-source-badge">GenAI Model</span>
+        <span id="followupSource" class="ai-engine-tag">GenAI Model</span>
       </div>
 
-      <div id="questionsContainer" class="questions-container">
-        <!-- Dynamic questions rendered here -->
+      <div id="questionsContainer" class="questions-wrapper">
+        <!-- Questions injected here dynamically -->
       </div>
 
-      <button id="btnSubmitFollowup" class="btn-primary" onclick="submitFollowups()">
+      <button id="btnSubmitFollowup" class="btn btn-primary" onclick="submitFollowups(event)">
         <span>Complete Triage Assessment ➔</span>
       </button>
     </section>
 
-    <!-- Structured Result Output Card (Step 3) -->
-    <section id="resultCard" class="result-card">
+    <!-- Structured Result Output Card (Stage 3) -->
+    <section id="resultCard" class="result-card-section">
       
-      <!-- Top Badges -->
-      <div class="result-top-banner">
-        <div class="status-group">
-          <div id="urgencyBadge" class="urgency-badge HIGH">
-            <span class="pulse-dot"></span>
+      <!-- Badges Row -->
+      <div class="result-badges-row">
+        <div class="badges-cluster">
+          <div id="urgencyBadge" class="badge-urgency HIGH">
+            <span class="urgency-pulse"></span>
             <span id="urgencyText">HIGH URGENCY</span>
           </div>
-          <div id="deptBadge" class="dept-badge Emergency">
+
+          <div id="deptBadge" class="badge-department Emergency">
             <span>🚨</span>
             <span id="deptText">Emergency Department</span>
           </div>
-          <div id="confidenceBadge" class="dept-badge" style="background: rgba(147, 51, 234, 0.12); border: 1px solid rgba(147, 51, 234, 0.35); color: #d8b4fe;">
+
+          <div id="confidenceBadge" class="badge-confidence">
             <span>🎯</span>
             <span id="confidenceText">Confidence: HIGH</span>
           </div>
@@ -990,62 +1165,71 @@
       </div>
 
       <!-- Clinical Reasoning Box -->
-      <div class="reasoning-box">
-        <div class="reasoning-header">
-          <span class="reasoning-title">
+      <div class="reasoning-panel">
+        <div class="reasoning-meta">
+          <span class="reasoning-heading">
             <span>🧠 Clinical Triage Reasoning</span>
           </span>
-          <span id="triggeredRuleTag" class="rule-tag">RULE_CARDIAC_01</span>
+          <span id="triggeredRuleTag" class="rule-chip">Rule 1</span>
         </div>
-        <p id="reasoningText" class="reasoning-text">
-          Chest pain combined with diaphoresis/sweating indicates acute cardiac risk requiring immediate emergent evaluation.
+        <p id="reasoningText" class="reasoning-paragraph">
+          Chest pain combined with diaphoresis/sweating indicates acute cardiac risk (Rule 1).
         </p>
       </div>
 
-      <!-- 4-Grid Breakdown -->
-      <div class="details-grid">
-        <!-- Symptoms reported -->
-        <div class="detail-card">
-          <h4>📋 Patient Reported</h4>
-          <div id="reportedSymptomsList" class="tag-list">
-            <!-- Dynamic tags -->
+      <!-- 3-Column Structured Breakdown -->
+      <div class="structured-grid">
+        <!-- Patient Reported Symptoms -->
+        <div class="grid-card">
+          <h3>📋 Patient Reported</h3>
+          <div id="reportedSymptomsList" class="chip-container">
+            <!-- Dynamic symptom tags -->
           </div>
         </div>
 
-        <!-- Follow-up findings -->
-        <div class="detail-card">
-          <h4>🔎 Follow-Up Findings</h4>
-          <ul id="findingsList" class="findings-list">
+        <!-- Follow-Up Findings -->
+        <div class="grid-card">
+          <h3>🔎 Follow-Up Findings</h3>
+          <ul id="findingsList" class="findings-ul">
             <!-- Dynamic findings -->
           </ul>
         </div>
 
-        <!-- Unknown / Missing Info -->
-        <div class="detail-card">
-          <h4>⚠️ Unknown / Missing Info</h4>
+        <!-- Unknown / Missing Information -->
+        <div class="grid-card">
+          <h3>⚠️ Unknown / Missing Info</h3>
           <div id="unknownList">
             <!-- Dynamic unknown tags -->
           </div>
         </div>
       </div>
 
-      <!-- Final Action Callout -->
-      <div id="actionBanner" class="action-banner escalated">
-        <div class="action-icon">🚨</div>
-        <div class="action-content">
-          <h3>Final Action</h3>
-          <p id="actionText" class="action-text">
-            Escalate to human emergency medical staff immediately. Initiate cardiac protocol.
+      <!-- Final Action Callout Banner -->
+      <div id="actionBanner" class="action-callout-card escalate">
+        <div class="action-big-icon">🚨</div>
+        <div class="action-text-cluster">
+          <h4>Final Action</h4>
+          <p id="actionText" class="action-primary-text">
+            Escalate to human
           </p>
         </div>
       </div>
 
-      <!-- Strict Medical Disclaimer -->
-      <div class="disclaimer-box">
-        <span style="font-size: 16px;">⚖️</span>
+      <!-- Raw JSON Inspection Accordion (For Hackathon Judges) -->
+      <div class="json-accordion" id="jsonAccordion">
+        <div class="json-accordion-header" onclick="toggleJsonAccordion()">
+          <span>🔍 Inspect Raw JSON Response (Hackathon Evaluator Schema)</span>
+          <span id="jsonAccordionIcon">▼</span>
+        </div>
+        <pre class="json-pre-block" id="jsonRawDisplay"></pre>
+      </div>
+
+      <!-- Strict Medical Safety Disclaimer -->
+      <div class="clinical-disclaimer-box">
+        <span style="font-size: 18px;">⚖️</span>
         <div>
           <strong>Strict Safety Protocol:</strong> This system assists with intake priority categorization only and 
-          <strong>DOES NOT diagnose diseases</strong>. All urgent and uncertain cases are escalated to human medical staff.
+          <strong>DOES NOT diagnose diseases</strong>. All high-urgency and uncertain cases are escalated to human medical staff.
         </div>
       </div>
 
@@ -1056,6 +1240,51 @@
   <script>
     let currentQuestions = [];
     let savedApiKey = localStorage.getItem("smart_triage_gemini_key") || "";
+
+    // Theme initialization
+    const storedTheme = localStorage.getItem("smart_triage_theme") || "dark";
+    document.documentElement.setAttribute("data-theme", storedTheme);
+    updateThemeIcon(storedTheme);
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute("data-theme");
+      const nextTheme = current === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", nextTheme);
+      localStorage.setItem("smart_triage_theme", nextTheme);
+      updateThemeIcon(nextTheme);
+    }
+
+    function updateThemeIcon(theme) {
+      const btn = document.getElementById("btnThemeToggle");
+      if (btn) {
+        btn.innerHTML = theme === "dark" ? "🌙" : "☀️";
+      }
+    }
+
+    // Ripple effect on buttons
+    function createRipple(event) {
+      const button = event.currentTarget;
+      const circle = document.createElement("span");
+      const diameter = Math.max(button.clientWidth, button.clientHeight);
+      const radius = diameter / 2;
+
+      const rect = button.getBoundingClientRect();
+      circle.style.width = circle.style.height = `${diameter}px`;
+      circle.style.left = `${event.clientX - rect.left - radius}px`;
+      circle.style.top = `${event.clientY - rect.top - radius}px`;
+      circle.classList.add("ripple");
+
+      const existingRipple = button.querySelector(".ripple");
+      if (existingRipple) {
+        existingRipple.remove();
+      }
+
+      button.appendChild(circle);
+    }
+
+    document.querySelectorAll(".btn").forEach(btn => {
+      btn.addEventListener("click", createRipple);
+    });
 
     // On page load
     document.addEventListener("DOMContentLoaded", () => {
@@ -1068,6 +1297,13 @@
     function toggleKeyDrawer() {
       const drawer = document.getElementById("keyDrawer");
       drawer.classList.toggle("open");
+    }
+
+    function toggleJsonAccordion() {
+      const accordion = document.getElementById("jsonAccordion");
+      const icon = document.getElementById("jsonAccordionIcon");
+      accordion.classList.toggle("open");
+      icon.innerText = accordion.classList.contains("open") ? "▲" : "▼";
     }
 
     async function saveApiKey() {
@@ -1099,9 +1335,9 @@
 
         modeText.innerText = data.ai_mode;
         if (data.is_live_gemini) {
-          modeBadge.className = "mode-pill";
+          modeBadge.className = "status-pill";
         } else {
-          modeBadge.className = "mode-pill fallback";
+          modeBadge.className = "status-pill fallback";
         }
       } catch (e) {
         console.error("Health check error:", e);
@@ -1122,16 +1358,17 @@
       currentQuestions = [];
     }
 
-    async function startIntake() {
+    async function startIntake(e) {
+      if (e) createRipple(e);
       const symptoms = document.getElementById("symptomInput").value.trim();
       if (!symptoms) {
-        alert("Please enter patient symptoms first or click one of the quick presets.");
+        alert("Please enter patient symptoms first or select one of the quick presets.");
         return;
       }
 
       const btn = document.getElementById("btnIntake");
       const originalText = btn.innerHTML;
-      btn.innerHTML = '<span class="spinner"></span> Analyzing Symptoms...';
+      btn.innerHTML = '<span class="spinner-ring"></span> Analyzing Symptoms...';
       btn.disabled = true;
 
       try {
@@ -1166,31 +1403,30 @@
       document.getElementById("followupSource").innerText = data.source || "Clinical AI Engine";
 
       if (currentQuestions.length === 0) {
-        // Direct to triage
         executeDirectTriage();
         return;
       }
 
       currentQuestions.forEach((q, idx) => {
         const item = document.createElement("div");
-        item.className = "question-item";
+        item.className = "question-block";
 
         let inputHtml = "";
         if (q.type === "select" && q.options && q.options.length > 0) {
           inputHtml = `
-            <select id="q_${q.id}" class="question-input">
+            <select id="q_${q.id}" class="field-input">
               ${q.options.map(opt => `<option value="${opt}">${opt}</option>`).join("")}
             </select>
           `;
         } else {
           inputHtml = `
-            <input type="text" id="q_${q.id}" class="question-input" placeholder="Enter details..." />
+            <input type="text" id="q_${q.id}" class="field-input" placeholder="Type answer here..." />
           `;
         }
 
         item.innerHTML = `
           <label for="q_${q.id}">Q${idx + 1}. ${q.question}</label>
-          <div class="question-reason">Clinical justification: ${q.reason}</div>
+          <div class="question-rationale">Clinical justification: ${q.reason}</div>
           ${inputHtml}
         `;
         container.appendChild(item);
@@ -1201,21 +1437,23 @@
       followupCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    async function submitFollowups() {
+    async function submitFollowups(e) {
+      if (e) createRipple(e);
       const symptoms = document.getElementById("symptomInput").value.trim();
       const followUpAnswers = {};
 
       currentQuestions.forEach(q => {
         const el = document.getElementById(`q_${q.id}`);
-        if (el) {
-          followUpAnswers[q.id] = el.value;
+        if (el && el.value.trim() !== "") {
+          followUpAnswers[q.id] = el.value.trim();
         }
       });
 
       await runTriageRequest(symptoms, followUpAnswers);
     }
 
-    async function executeDirectTriage() {
+    async function executeDirectTriage(e) {
+      if (e) createRipple(e);
       const symptoms = document.getElementById("symptomInput").value.trim();
       if (!symptoms) {
         alert("Please describe patient symptoms first.");
@@ -1227,7 +1465,7 @@
     async function runTriageRequest(symptoms, followUpAnswers) {
       const btn = document.getElementById("btnDirectTriage");
       const originalText = btn.innerHTML;
-      btn.innerHTML = '<span class="spinner"></span> Triaging...';
+      btn.innerHTML = '<span class="spinner-ring"></span> Triaging...';
       btn.disabled = true;
 
       try {
@@ -1258,30 +1496,31 @@
     function displayTriageResult(data) {
       const resultCard = document.getElementById("resultCard");
 
-      // Urgency badge
+      // 1. Urgency badge
       const urgencyBadge = document.getElementById("urgencyBadge");
       const urgencyText = document.getElementById("urgencyText");
-      urgencyBadge.className = `urgency-badge ${data.urgency}`;
+      urgencyBadge.className = `badge-urgency ${data.urgency}`;
       urgencyText.innerText = `${data.urgency} URGENCY`;
 
-      // Department badge
+      // 2. Department badge
       const deptBadge = document.getElementById("deptBadge");
       const deptText = document.getElementById("deptText");
-      deptBadge.className = `dept-badge ${data.department}`;
-      deptText.innerText = data.department === "Emergency" ? "Emergency Department 🚨" : "General Outpatient Clinic 🩺";
+      deptBadge.className = `badge-department ${data.department}`;
+      deptText.innerText = data.department === "Emergency" ? "Emergency Department 🚨" : "General Clinic 🩺";
 
-      // Confidence badge
+      // 3. Confidence badge
+      const confBadge = document.getElementById("confidenceBadge");
       const confText = document.getElementById("confidenceText");
-      if (confText && data.confidence) {
+      if (data.confidence) {
         confText.innerText = `Confidence: ${data.confidence}`;
       }
 
-      // Triggered rule & reasoning
+      // 4. Triggered rule & reasoning
       document.getElementById("triggeredRuleTag").innerText = data.triggered_rule || "Rule 1";
       document.getElementById("reasoningText").innerText = data.reason || data.reasoning;
       document.getElementById("resultMeta").innerText = `Mode: ${data.ai_mode || "Clinical Safety Engine"}`;
 
-      // Reported symptoms
+      // 5. Patient Reported Symptoms
       const symptomsList = document.getElementById("reportedSymptomsList");
       symptomsList.innerHTML = "";
       const rawSymptoms = data.patient_reported_symptoms || (typeof data.patient_reported === 'string' ? data.patient_reported.split(',') : [data.patient_reported]);
@@ -1290,21 +1529,21 @@
           const clean = typeof s === 'string' ? s.trim() : String(s);
           if (clean) {
             const span = document.createElement("span");
-            span.className = "symptom-tag";
+            span.className = "symptom-tag-pill";
             span.innerText = clean;
             symptomsList.appendChild(span);
           }
         });
       } else {
-        symptomsList.innerHTML = '<span style="font-size:13px; color:var(--text-dim);">No specific symptom tokens recognized</span>';
+        symptomsList.innerHTML = '<span style="font-size:13px; color:var(--text-dim);">No specific symptoms recognized</span>';
       }
 
-      // Findings
+      // 6. Follow-Up Findings
       const findingsList = document.getElementById("findingsList");
       findingsList.innerHTML = "";
       if (typeof data.follow_up_findings === 'string') {
         const li = document.createElement("li");
-        li.className = "finding-item";
+        li.className = "finding-row";
         li.innerHTML = `<strong>${data.follow_up_findings}</strong>`;
         findingsList.appendChild(li);
       } else if (typeof data.follow_up_findings === 'object' && data.follow_up_findings !== null) {
@@ -1312,16 +1551,16 @@
         if (keys.length > 0) {
           keys.forEach(k => {
             const li = document.createElement("li");
-            li.className = "finding-item";
-            li.innerHTML = `<span class="finding-key">${k.replace(/_/g, " ")}:</span> <strong>${data.follow_up_findings[k]}</strong>`;
+            li.className = "finding-row";
+            li.innerHTML = `<span class="finding-label">${k.replace(/_/g, " ")}:</span> <strong>${data.follow_up_findings[k]}</strong>`;
             findingsList.appendChild(li);
           });
         } else {
-          findingsList.innerHTML = '<li style="color:var(--text-dim); font-style:italic;">duration unknown</li>';
+          findingsList.innerHTML = '<li style="color:var(--text-dim); font-style:italic;">No follow-up answers provided</li>';
         }
       }
 
-      // Unknown info
+      // 7. Unknown Information
       const unknownList = document.getElementById("unknownList");
       unknownList.innerHTML = "";
       const rawUnknown = data.unknown_info || (typeof data.unknown === 'string' ? data.unknown.split(',') : [data.unknown]);
@@ -1330,7 +1569,7 @@
           const clean = typeof u === 'string' ? u.trim() : String(u);
           if (clean) {
             const div = document.createElement("div");
-            div.className = "unknown-tag";
+            div.className = "unknown-item-pill";
             div.innerHTML = `<span>⚠️</span> <span>${clean}</span>`;
             unknownList.appendChild(div);
           }
@@ -1339,16 +1578,22 @@
         unknownList.innerHTML = '<div style="color:var(--text-dim); font-size:13px;">Clinical parameters documented</div>';
       }
 
-      // Action banner
+      // 8. Action Callout
       const actionBanner = document.getElementById("actionBanner");
       const actionText = document.getElementById("actionText");
       const finalAction = data.action || data.final_action || "Escalate to human";
       actionText.innerText = finalAction;
 
       if (data.is_escalated || data.urgency === "HIGH" || finalAction.toLowerCase().includes("escalate")) {
-        actionBanner.className = "action-banner escalated";
+        actionBanner.className = "action-callout-card escalate";
       } else {
-        actionBanner.className = "action-banner";
+        actionBanner.className = "action-callout-card";
+      }
+
+      // 9. Inspect Raw JSON display
+      const jsonDisplay = document.getElementById("jsonRawDisplay");
+      if (jsonDisplay) {
+        jsonDisplay.innerText = JSON.stringify(data, null, 2);
       }
 
       resultCard.classList.add("active");

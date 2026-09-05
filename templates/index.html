@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Triage AI – Patient Intake Assistant (TRACK_ID=PS01)</title>
+  <meta name="description" content="AI-powered patient intake and clinical triage assistant. Generates intelligent follow-up questions and deterministic emergency severity index routing with zero clinical guessing.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #080d1a;
+      --bg-surface: #0f172a;
+      --bg-card: rgba(15, 23, 42, 0.75);
+      --bg-card-hover: rgba(30, 41, 59, 0.85);
+      --border-subtle: rgba(148, 163, 184, 0.12);
+      --border-active: rgba(56, 189, 248, 0.35);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      
+      --cyan-primary: #06b6d4;
+      --cyan-glow: rgba(6, 182, 212, 0.25);
+      --blue-accent: #3b82f6;
+      
+      --urgency-high: #ef4444;
+      --urgency-high-bg: rgba(239, 68, 68, 0.15);
+      --urgency-high-border: rgba(239, 68, 68, 0.4);
+      
+      --urgency-med: #f59e0b;
+      --urgency-med-bg: rgba(245, 158, 11, 0.15);
+      --urgency-med-border: rgba(245, 158, 11, 0.4);
+      
+      --urgency-low: #10b981;
+      --urgency-low-bg: rgba(16, 185, 129, 0.15);
+      --urgency-low-border: rgba(16, 185, 129, 0.4);
+      
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-main);
+      min-height: 100vh;
+      line-height: 1.5;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(6, 182, 212, 0.12) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(59, 130, 246, 0.08) 0px, transparent 50%),
+        radial-gradient(at 50% 50%, rgba(15, 23, 42, 0.4) 0px, transparent 100%);
+      background-attachment: fixed;
+      padding-bottom: 60px;
+    }
+
+    /* Container */
+    .app-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px 20px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 24px;
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      margin-bottom: 28px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 4px 14px var(--cyan-glow);
+    }
+
+    .brand-text h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-text p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .track-badge {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(6, 182, 212, 0.15);
+      color: var(--cyan-primary);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      font-weight: 600;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mode-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 30px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #34d399;
+    }
+
+    .mode-pill.fallback {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: #fbbf24;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .btn-key-toggle {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+
+    .btn-key-toggle:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+    }
+
+    /* Key Drawer */
+    .key-drawer {
+      display: none;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--border-active);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      backdrop-filter: blur(12px);
+    }
+
+    .key-drawer.open {
+      display: block;
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    .key-drawer-content {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .key-input {
+      flex: 1;
+      background: #090d16;
+      border: 1px solid var(--border-subtle);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .key-input:focus {
+      outline: none;
+      border-color: var(--cyan-primary);
+    }
+
+    .btn-save-key {
+      background: var(--cyan-primary);
+      color: #000;
+      border: none;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* Quick Presets Section */
+    .presets-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      margin-bottom: 28px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    .preset-btn {
+      background: rgba(30, 41, 59, 0.5);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text-main);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .preset-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-active);
+      transform: translateY(-2px);
+    }
+
+    .preset-tag {
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .preset-tag.red { color: #f87171; }
+    .preset-tag.amber { color: #fbbf24; }
+    .preset-tag.green { color: #34d399; }
+    .preset-tag.purple { color: #c084fc; }
+
+    .preset-text {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+
+    /* Main Intake Card */
+    .intake-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      margin-bottom: 28px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(12px);
+    }
+
+    .intake-label {
+      display: block;
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    .intake-sublabel {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .symptom-textarea {
+      width: 100%;
+      min-height: 120px;
+      background: #090e1a;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      color: #fff;
+      font-family: var(--font-main);
+      font-size: 15px;
+      line-height: 1.6;
+      resize: vertical;
+      transition: all 0.2s ease;
+    }
+
+    .symptom-textarea:focus {
+      outline: none;
+      border-color: var(--cyan-primary);
+      box-shadow: 0 0 0 3px var(--cyan-glow);
+    }
+
+    .button-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #06b6d4, #0284c7);
+      color: #ffffff;
+      border: none;
+      padding: 14px 28px;
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 18px rgba(6, 182, 212, 0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(6, 182, 212, 0.45);
+    }
+
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.8);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      padding: 14px 24px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-active);
+    }
+
+    .btn-reset {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px dashed var(--border-subtle);
+      padding: 14px 20px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      cursor: pointer;
+      margin-left: auto;
+    }
+
+    .btn-reset:hover {
+      color: #ef4444;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    /* Follow-up Questions Card */
+    .followup-card {
+      display: none;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--cyan-primary);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      margin-bottom: 28px;
+      box-shadow: 0 0 30px rgba(6, 182, 212, 0.15);
+      animation: slideDown 0.3s ease-out;
+    }
+
+    .followup-card.active {
+      display: block;
+    }
+
+    .followup-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 14px;
+    }
+
+    .followup-header h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ai-source-badge {
+      font-size: 12px;
+      font-family: var(--font-mono);
+      background: rgba(6, 182, 212, 0.15);
+      color: var(--cyan-primary);
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(6, 182, 212, 0.3);
+    }
+
+    .questions-container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .question-item {
+      background: #090e1a;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px;
+    }
+
+    .question-item label {
+      display: block;
+      font-weight: 600;
+      font-size: 14px;
+      color: #f1f5f9;
+      margin-bottom: 6px;
+    }
+
+    .question-reason {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+      font-style: italic;
+    }
+
+    .question-input {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      color: #fff;
+      font-size: 14px;
+      font-family: var(--font-main);
+    }
+
+    .question-input:focus {
+      outline: none;
+      border-color: var(--cyan-primary);
+    }
+
+    select.question-input {
+      appearance: none;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      background-size: 16px;
+      padding-right: 40px;
+    }
+
+    /* Structured Result Card */
+    .result-card {
+      display: none;
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-subtle);
+      padding: 32px;
+      margin-bottom: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+      animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .result-card.active {
+      display: block;
+    }
+
+    .result-top-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 24px;
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    /* Urgency Badges */
+    .urgency-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 20px;
+      border-radius: 40px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .urgency-badge.HIGH {
+      background: var(--urgency-high-bg);
+      border: 2px solid var(--urgency-high-border);
+      color: #fca5a5;
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.25);
+    }
+
+    .urgency-badge.MEDIUM {
+      background: var(--urgency-med-bg);
+      border: 2px solid var(--urgency-med-border);
+      color: #fde68a;
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.2);
+    }
+
+    .urgency-badge.LOW {
+      background: var(--urgency-low-bg);
+      border: 2px solid var(--urgency-low-border);
+      color: #86efac;
+      box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .urgency-badge.HIGH .pulse-dot {
+      animation: pulseAlert 1.2s infinite;
+    }
+
+    /* Department Badge */
+    .dept-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 40px;
+      font-size: 15px;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+    }
+
+    .dept-badge.Emergency {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    /* Clinical Reasoning Box */
+    .reasoning-box {
+      background: #090e1a;
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--cyan-primary);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .reasoning-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .reasoning-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--cyan-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .rule-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: rgba(148, 163, 184, 0.1);
+      padding: 2px 8px;
+      border-radius: 4px;
+      color: #94a3b8;
+    }
+
+    .reasoning-text {
+      font-size: 15px;
+      color: #e2e8f0;
+      line-height: 1.6;
+    }
+
+    /* 4-Grid Output Details */
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .detail-card {
+      background: #090e1a;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .detail-card h4 {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .symptom-tag {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.12);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .findings-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .finding-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .finding-key {
+      font-size: 11px;
+      color: var(--text-dim);
+      text-transform: capitalize;
+    }
+
+    .unknown-tag {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.12);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      line-height: 1.3;
+    }
+
+    /* Final Action Banner */
+    .action-banner {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.9));
+      border: 2px solid var(--border-active);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .action-banner.escalated {
+      border-color: rgba(239, 68, 68, 0.6);
+      background: linear-gradient(135deg, rgba(127, 29, 29, 0.35), rgba(15, 23, 42, 0.9));
+    }
+
+    .action-icon {
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+
+    .action-content h3 {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .action-banner.escalated .action-content h3 {
+      color: #fca5a5;
+    }
+
+    .action-text {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    /* Strict Disclaimer */
+    .disclaimer-box {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.5;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    /* Loading Overlay */
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: #fff;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulseAlert {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.6; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+      }
+      .header-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .presets-grid {
+        grid-template-columns: 1fr;
+      }
+      .result-top-banner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .button-row {
+        flex-direction: column;
+      }
+      .btn-primary, .btn-secondary, .btn-reset {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- Header Section -->
+    <header class="header">
+      <div class="brand-section">
+        <div class="brand-icon">🩺</div>
+        <div class="brand-text">
+          <h1>
+            Smart Triage AI
+            <span class="track-badge">TRACK_ID=PS01</span>
+          </h1>
+          <p>Patient Intake & Emergency Severity Triage Guardrails</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div id="aiModeBadge" class="mode-pill">
+          <span class="status-dot"></span>
+          <span id="aiModeText">Checking AI Engine...</span>
+        </div>
+        <button id="btnToggleKey" class="btn-key-toggle" onclick="toggleKeyDrawer()">
+          🔑 API Key
+        </button>
+      </div>
+    </header>
+
+    <!-- Gemini Key Config Drawer -->
+    <div id="keyDrawer" class="key-drawer">
+      <div class="key-drawer-content">
+        <input 
+          type="password" 
+          id="customApiKey" 
+          class="key-input" 
+          placeholder="Enter Gemini API Key (e.g. AIzaSy...) [Leave empty to use built-in simulator]"
+        />
+        <button class="btn-save-key" onclick="saveApiKey()">Apply Key</button>
+      </div>
+      <p style="font-size: 11px; color: var(--text-dim); margin-top: 8px;">
+        Note: The app runs 100% reliably out of the box with the deterministic clinical safety simulator even without an API key.
+      </p>
+    </div>
+
+    <!-- Quick Presets -->
+    <section class="presets-card">
+      <div class="section-title">
+        <span>⚡ Quick Clinical Test Presets (Hackathon Showcase)</span>
+      </div>
+      <div class="presets-grid">
+        <button class="preset-btn" onclick="applyPreset('I have chest pain and sweating for the past 30 minutes, feeling pressure.')">
+          <span class="preset-tag red">🚨 Cardiac Red Flag</span>
+          <span class="preset-text">"I have chest pain and sweating"</span>
+        </button>
+
+        <button class="preset-btn" onclick="applyPreset('My 5-year-old child has a fever of 103 degrees and a stiff neck.')">
+          <span class="preset-tag red">🚨 Neuro-Infection</span>
+          <span class="preset-text">"High fever (103°F) and stiff neck"</span>
+        </button>
+
+        <button class="preset-btn" onclick="applyPreset('I have a mild runny nose and slight scratchy sore throat for 2 days.')">
+          <span class="preset-tag green">🩺 Low Ambulatory</span>
+          <span class="preset-text">"Mild runny nose and sore throat"</span>
+        </button>
+
+        <button class="preset-btn" onclick="applyPreset('Sudden severe sharp abdominal pain with nausea, started an hour ago.')">
+          <span class="preset-tag red">🚨 Acute Abdomen</span>
+          <span class="preset-text">"Sudden severe abdominal pain"</span>
+        </button>
+
+        <button class="preset-btn" onclick="applyPreset('Twisted my ankle while jogging this morning. Mild swelling, can still bear weight.')">
+          <span class="preset-tag amber">⚠️ Musculoskeletal</span>
+          <span class="preset-text">"Twisted ankle, mild swelling"</span>
+        </button>
+
+        <button class="preset-btn" onclick="applyPreset('I feel vaguely unwell with tingling in my toes.')">
+          <span class="preset-tag purple">❓ Uncertain Presentation</span>
+          <span class="preset-text">"Vague unwell feeling (Escalation)"</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Intake Input Card -->
+    <section class="intake-card">
+      <label for="symptomInput" class="intake-label">Describe Patient Symptoms</label>
+      <p class="intake-sublabel">Enter the patient's symptoms in plain natural language. The system identifies missing clinical parameters and prompts targeted questions.</p>
+
+      <textarea 
+        id="symptomInput" 
+        class="symptom-textarea" 
+        placeholder="E.g., I have been feeling sharp chest pain radiating to my shoulder with heavy sweating since 45 minutes ago..."
+      ></textarea>
+
+      <div class="button-row">
+        <button id="btnIntake" class="btn-primary" onclick="startIntake()">
+          <span>🩺 Begin Intake & Ask Follow-Ups</span>
+        </button>
+        <button id="btnDirectTriage" class="btn-secondary" onclick="executeDirectTriage()">
+          <span>⚡ Quick Triage (Evaluate Now)</span>
+        </button>
+        <button class="btn-reset" onclick="resetAll()">
+          <span>↺ Reset</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Follow-up Questions Card (Step 2) -->
+    <section id="followupCard" class="followup-card">
+      <div class="followup-header">
+        <div>
+          <h2>
+            <span>🔍 Clinical Follow-Up Inquiries</span>
+          </h2>
+          <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+            Targeted questions generated to establish symptom onset, severity, and rule out red flags.
+          </p>
+        </div>
+        <span id="followupSource" class="ai-source-badge">GenAI Model</span>
+      </div>
+
+      <div id="questionsContainer" class="questions-container">
+        <!-- Dynamic questions rendered here -->
+      </div>
+
+      <button id="btnSubmitFollowup" class="btn-primary" onclick="submitFollowups()">
+        <span>Complete Triage Assessment ➔</span>
+      </button>
+    </section>
+
+    <!-- Structured Result Output Card (Step 3) -->
+    <section id="resultCard" class="result-card">
+      
+      <!-- Top Badges -->
+      <div class="result-top-banner">
+        <div class="status-group">
+          <div id="urgencyBadge" class="urgency-badge HIGH">
+            <span class="pulse-dot"></span>
+            <span id="urgencyText">HIGH URGENCY</span>
+          </div>
+          <div id="deptBadge" class="dept-badge Emergency">
+            <span>🚨</span>
+            <span id="deptText">Emergency Department</span>
+          </div>
+        </div>
+
+        <div style="font-size: 12px; font-family: var(--font-mono); color: var(--text-dim);" id="resultMeta">
+          Engine: Deterministic Safety Rule Engine
+        </div>
+      </div>
+
+      <!-- Clinical Reasoning Box -->
+      <div class="reasoning-box">
+        <div class="reasoning-header">
+          <span class="reasoning-title">
+            <span>🧠 Clinical Triage Reasoning</span>
+          </span>
+          <span id="triggeredRuleTag" class="rule-tag">RULE_CARDIAC_01</span>
+        </div>
+        <p id="reasoningText" class="reasoning-text">
+          Chest pain combined with diaphoresis/sweating indicates acute cardiac risk requiring immediate emergent evaluation.
+        </p>
+      </div>
+
+      <!-- 4-Grid Breakdown -->
+      <div class="details-grid">
+        <!-- Symptoms reported -->
+        <div class="detail-card">
+          <h4>📋 Patient Reported</h4>
+          <div id="reportedSymptomsList" class="tag-list">
+            <!-- Dynamic tags -->
+          </div>
+        </div>
+
+        <!-- Follow-up findings -->
+        <div class="detail-card">
+          <h4>🔎 Follow-Up Findings</h4>
+          <ul id="findingsList" class="findings-list">
+            <!-- Dynamic findings -->
+          </ul>
+        </div>
+
+        <!-- Unknown / Missing Info -->
+        <div class="detail-card">
+          <h4>⚠️ Unknown / Missing Info</h4>
+          <div id="unknownList">
+            <!-- Dynamic unknown tags -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Final Action Callout -->
+      <div id="actionBanner" class="action-banner escalated">
+        <div class="action-icon">🚨</div>
+        <div class="action-content">
+          <h3>Final Action</h3>
+          <p id="actionText" class="action-text">
+            Escalate to human emergency medical staff immediately. Initiate cardiac protocol.
+          </p>
+        </div>
+      </div>
+
+      <!-- Strict Medical Disclaimer -->
+      <div class="disclaimer-box">
+        <span style="font-size: 16px;">⚖️</span>
+        <div>
+          <strong>Strict Safety Protocol:</strong> This system assists with intake priority categorization only and 
+          <strong>DOES NOT diagnose diseases</strong>. All urgent and uncertain cases are escalated to human medical staff.
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <script>
+    let currentQuestions = [];
+    let savedApiKey = localStorage.getItem("smart_triage_gemini_key") || "";
+
+    // On page load
+    document.addEventListener("DOMContentLoaded", () => {
+      if (savedApiKey) {
+        document.getElementById("customApiKey").value = savedApiKey;
+      }
+      checkHealth();
+    });
+
+    function toggleKeyDrawer() {
+      const drawer = document.getElementById("keyDrawer");
+      drawer.classList.toggle("open");
+    }
+
+    async function saveApiKey() {
+      const key = document.getElementById("customApiKey").value.trim();
+      savedApiKey = key;
+      localStorage.setItem("smart_triage_gemini_key", key);
+
+      try {
+        const res = await fetch("/api/set-key", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ api_key: key })
+        });
+        const data = await res.json();
+        alert(data.message || "API key configuration updated!");
+        checkHealth();
+        toggleKeyDrawer();
+      } catch (err) {
+        alert("Failed to update API key: " + err.message);
+      }
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch("/api/health");
+        const data = await res.json();
+        const modeBadge = document.getElementById("aiModeBadge");
+        const modeText = document.getElementById("aiModeText");
+
+        modeText.innerText = data.ai_mode;
+        if (data.is_live_gemini) {
+          modeBadge.className = "mode-pill";
+        } else {
+          modeBadge.className = "mode-pill fallback";
+        }
+      } catch (e) {
+        console.error("Health check error:", e);
+      }
+    }
+
+    function applyPreset(text) {
+      document.getElementById("symptomInput").value = text;
+      document.getElementById("followupCard").classList.remove("active");
+      document.getElementById("resultCard").classList.remove("active");
+      document.getElementById("symptomInput").scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function resetAll() {
+      document.getElementById("symptomInput").value = "";
+      document.getElementById("followupCard").classList.remove("active");
+      document.getElementById("resultCard").classList.remove("active");
+      currentQuestions = [];
+    }
+
+    async function startIntake() {
+      const symptoms = document.getElementById("symptomInput").value.trim();
+      if (!symptoms) {
+        alert("Please enter patient symptoms first or click one of the quick presets.");
+        return;
+      }
+
+      const btn = document.getElementById("btnIntake");
+      const originalText = btn.innerHTML;
+      btn.innerHTML = '<span class="spinner"></span> Analyzing Symptoms...';
+      btn.disabled = true;
+
+      try {
+        const response = await fetch("/api/intake", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            symptoms: symptoms,
+            api_key: savedApiKey
+          })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || "Failed to analyze symptoms");
+        }
+
+        renderFollowUpQuestions(data);
+      } catch (err) {
+        alert("Error: " + err.message);
+      } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+      }
+    }
+
+    function renderFollowUpQuestions(data) {
+      currentQuestions = data.questions || [];
+      const container = document.getElementById("questionsContainer");
+      container.innerHTML = "";
+
+      document.getElementById("followupSource").innerText = data.source || "Clinical AI Engine";
+
+      if (currentQuestions.length === 0) {
+        // Direct to triage
+        executeDirectTriage();
+        return;
+      }
+
+      currentQuestions.forEach((q, idx) => {
+        const item = document.createElement("div");
+        item.className = "question-item";
+
+        let inputHtml = "";
+        if (q.type === "select" && q.options && q.options.length > 0) {
+          inputHtml = `
+            <select id="q_${q.id}" class="question-input">
+              ${q.options.map(opt => `<option value="${opt}">${opt}</option>`).join("")}
+            </select>
+          `;
+        } else {
+          inputHtml = `
+            <input type="text" id="q_${q.id}" class="question-input" placeholder="Enter details..." />
+          `;
+        }
+
+        item.innerHTML = `
+          <label for="q_${q.id}">Q${idx + 1}. ${q.question}</label>
+          <div class="question-reason">Clinical justification: ${q.reason}</div>
+          ${inputHtml}
+        `;
+        container.appendChild(item);
+      });
+
+      const followupCard = document.getElementById("followupCard");
+      followupCard.classList.add("active");
+      followupCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function submitFollowups() {
+      const symptoms = document.getElementById("symptomInput").value.trim();
+      const followUpAnswers = {};
+
+      currentQuestions.forEach(q => {
+        const el = document.getElementById(`q_${q.id}`);
+        if (el) {
+          followUpAnswers[q.id] = el.value;
+        }
+      });
+
+      await runTriageRequest(symptoms, followUpAnswers);
+    }
+
+    async function executeDirectTriage() {
+      const symptoms = document.getElementById("symptomInput").value.trim();
+      if (!symptoms) {
+        alert("Please describe patient symptoms first.");
+        return;
+      }
+      await runTriageRequest(symptoms, {});
+    }
+
+    async function runTriageRequest(symptoms, followUpAnswers) {
+      const btn = document.getElementById("btnDirectTriage");
+      const originalText = btn.innerHTML;
+      btn.innerHTML = '<span class="spinner"></span> Triaging...';
+      btn.disabled = true;
+
+      try {
+        const response = await fetch("/api/triage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            symptoms: symptoms,
+            follow_up_answers: followUpAnswers,
+            api_key: savedApiKey
+          })
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error || "Triage calculation failed");
+        }
+
+        displayTriageResult(result);
+      } catch (err) {
+        alert("Triage error: " + err.message);
+      } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+      }
+    }
+
+    function displayTriageResult(data) {
+      const resultCard = document.getElementById("resultCard");
+
+      // Urgency badge
+      const urgencyBadge = document.getElementById("urgencyBadge");
+      const urgencyText = document.getElementById("urgencyText");
+      urgencyBadge.className = `urgency-badge ${data.urgency}`;
+      urgencyText.innerText = `${data.urgency} URGENCY`;
+
+      // Department badge
+      const deptBadge = document.getElementById("deptBadge");
+      const deptText = document.getElementById("deptText");
+      deptBadge.className = `dept-badge ${data.department}`;
+      deptText.innerText = data.department === "Emergency" ? "Emergency Department 🚨" : "General Outpatient Clinic 🩺";
+
+      // Triggered rule & reasoning
+      document.getElementById("triggeredRuleTag").innerText = data.triggered_rule || "Rule 1";
+      document.getElementById("reasoningText").innerText = data.reason || data.reasoning;
+      document.getElementById("resultMeta").innerText = `Mode: ${data.ai_mode || "Clinical Safety Engine"}`;
+
+      // Reported symptoms
+      const symptomsList = document.getElementById("reportedSymptomsList");
+      symptomsList.innerHTML = "";
+      const rawSymptoms = data.patient_reported_symptoms || (typeof data.patient_reported === 'string' ? data.patient_reported.split(',') : [data.patient_reported]);
+      if (rawSymptoms && rawSymptoms.length > 0 && rawSymptoms[0]) {
+        rawSymptoms.forEach(s => {
+          const clean = typeof s === 'string' ? s.trim() : String(s);
+          if (clean) {
+            const span = document.createElement("span");
+            span.className = "symptom-tag";
+            span.innerText = clean;
+            symptomsList.appendChild(span);
+          }
+        });
+      } else {
+        symptomsList.innerHTML = '<span style="font-size:13px; color:var(--text-dim);">No specific symptom tokens recognized</span>';
+      }
+
+      // Findings
+      const findingsList = document.getElementById("findingsList");
+      findingsList.innerHTML = "";
+      if (typeof data.follow_up_findings === 'string') {
+        const li = document.createElement("li");
+        li.className = "finding-item";
+        li.innerHTML = `<strong>${data.follow_up_findings}</strong>`;
+        findingsList.appendChild(li);
+      } else if (typeof data.follow_up_findings === 'object' && data.follow_up_findings !== null) {
+        const keys = Object.keys(data.follow_up_findings);
+        if (keys.length > 0) {
+          keys.forEach(k => {
+            const li = document.createElement("li");
+            li.className = "finding-item";
+            li.innerHTML = `<span class="finding-key">${k.replace(/_/g, " ")}:</span> <strong>${data.follow_up_findings[k]}</strong>`;
+            findingsList.appendChild(li);
+          });
+        } else {
+          findingsList.innerHTML = '<li style="color:var(--text-dim); font-style:italic;">duration unknown</li>';
+        }
+      }
+
+      // Unknown info
+      const unknownList = document.getElementById("unknownList");
+      unknownList.innerHTML = "";
+      const rawUnknown = data.unknown_info || (typeof data.unknown === 'string' ? data.unknown.split(',') : [data.unknown]);
+      if (rawUnknown && rawUnknown.length > 0 && rawUnknown[0]) {
+        rawUnknown.forEach(u => {
+          const clean = typeof u === 'string' ? u.trim() : String(u);
+          if (clean) {
+            const div = document.createElement("div");
+            div.className = "unknown-tag";
+            div.innerHTML = `<span>⚠️</span> <span>${clean}</span>`;
+            unknownList.appendChild(div);
+          }
+        });
+      } else {
+        unknownList.innerHTML = '<div style="color:var(--text-dim); font-size:13px;">Clinical parameters documented</div>';
+      }
+
+      // Action banner
+      const actionBanner = document.getElementById("actionBanner");
+      const actionText = document.getElementById("actionText");
+      const finalAction = data.action || data.final_action || "Escalate to human";
+      actionText.innerText = finalAction;
+
+      if (data.is_escalated || data.urgency === "HIGH" || finalAction.toLowerCase().includes("escalate")) {
+        actionBanner.className = "action-banner escalated";
+      } else {
+        actionBanner.className = "action-banner";
+      }
+
+      resultCard.classList.add("active");
+      resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  </script>
+</body>
+</html>

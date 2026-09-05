@@ -15,6 +15,13 @@ Patients describe symptoms in unstructured everyday conversational language. Eme
 
 **Smart Triage AI** takes patient symptom descriptions, dynamically identifies missing clinical variables to ask targeted follow-up questions, applies deterministic clinical safety rules, and generates a structured triage result with urgency and routing—while adhering to strict medical safety guardrails.
 
+### Key Features
+- **Rule-Based Triage**: Deterministic ESI clinical rules for chest pain, respiratory distress, fever, abdominal pain, and trauma.
+- **Context-Aware Follow-Up Questions**: Generates 2–3 targeted inquiries to clarify symptom duration, severity (1–10), and red flags.
+- **Strict No-Guessing Policy**: Never assumes missing variables; unstated parameters are explicitly tracked under `unknown`.
+- **Hard Escalation Logic**: Automatically routes high-urgency and clinically uncertain cases to `"Escalate to human"`.
+- **Resilient Fallback Simulator**: Executes deterministically out of the box even without external API credentials.
+
 ### Strict Safety & Guardrail Principles
 - **DO NOT Diagnose Disease**: Categorizes triage urgency (`LOW`, `MEDIUM`, `HIGH`) and department routing (`General`, `Emergency`) without diagnostic claims.
 - **Explain Reasoning Clearly**: Every decision cites the specific rule triggered (e.g. `Rule 1`, `Rule 2`, `Rule 3`).

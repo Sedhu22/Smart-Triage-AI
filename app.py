@@ -156,22 +156,32 @@ def perform_triage():
         if not isinstance(follow_up_answers, dict):
             follow_up_answers = {}
 
+        # Sanitize follow-up responses by filtering out empty/whitespace values
+        clean_answers = {
+            str(k): (v.strip() if isinstance(v, str) else v)
+            for k, v in follow_up_answers.items()
+            if (v is not None and str(v).strip() != "")
+        }
+
         client_key = data.get("api_key", "")
         client_key = client_key.strip() if isinstance(client_key, str) else ""
 
+        # Structured audit log for incoming triage requests
+        logger.info("Processing triage request: '%s' (Follow-ups answered: %d)", symptoms[:60], len(clean_answers))
+
         active_service = GeminiTriageService(api_key=client_key) if client_key and client_key != gemini_service.api_key else gemini_service
 
-        # 1. Authoritative Clinical Rule Engine Evaluation
+        # Pipeline Stage 1: Deterministic Clinical Rule Engine Evaluation (Authoritative Ground Truth)
         assessment = triage_engine.evaluate(
             initial_text=symptoms,
-            follow_up_answers=follow_up_answers
+            follow_up_answers=clean_answers
         )
 
-        # 2. GenAI reasoning synthesis & explanation (attempt)
+        # Pipeline Stage 2: GenAI Reasoning Synthesis & Plain-Language Explanation
         try:
             final_output = active_service.explain_reasoning(
                 symptoms=symptoms,
-                follow_up_answers=follow_up_answers,
+                follow_up_answers=clean_answers,
                 triage_assessment=assessment.to_dict()
             )
             if not isinstance(final_output, dict):
@@ -180,13 +190,15 @@ def perform_triage():
             logger.warning("GenAI reasoning failed; falling back to deterministic engine: %s", ai_err)
             final_output = {}
 
-        # 3. Hard Escalation Logic (MANDATORY)
+        # Pipeline Stage 3: Hard Escalation Logic (Safety Guardrail)
+        # Any HIGH urgency or clinically ambiguous presentation mandates human medical review
         is_high = assessment.urgency == "HIGH"
         is_uncertain = getattr(assessment, "is_uncertain", True)
         force_escalate = is_high or is_uncertain
 
-        # 4. Safe Output Wrapper with strict schema
-        findings = follow_up_answers if (follow_up_answers and any(str(v).strip() for v in follow_up_answers.values())) else "No follow-up answers provided"
+        # Pipeline Stage 4: Safe Output Wrapper
+        # Guarantees rigid JSON response contract and enforces no-guessing policy
+        findings = clean_answers if clean_answers else "No follow-up answers provided"
 
         unknown_val = getattr(assessment, "missing_info", None) or getattr(assessment, "unknown", None)
         if not unknown_val or unknown_val == "none":
@@ -206,13 +218,16 @@ def perform_triage():
         else:
             reason_val = raw_reason
 
-        # Force High Urgency -> Emergency (Safety Override)
+        # Safety override: emergency department routing is mandatory for high-urgency conditions
         department_val = final_output.get("department", assessment.department)
         if assessment.urgency == "HIGH":
             department_val = "Emergency"
 
-        # Confidence assessment
+        # Triage certainty level
         confidence_val = "HIGH" if not is_uncertain else "LOW"
+
+        logger.info("Triage result computed: Urgency=%s, Dept=%s, Rule=%s, Escalate=%s",
+                    assessment.urgency, department_val, rule_name, force_escalate)
 
         safe_output = {
             "urgency": assessment.urgency,
